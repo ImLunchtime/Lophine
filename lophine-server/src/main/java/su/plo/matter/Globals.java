@@ -32,8 +32,7 @@ public class Globals {
         JIGSAW_PLACEMENT,
         STRONGHOLDS,
         POPULATION,
-        DECORATION,
-        SLIME_CHUNK
+        DECORATION
     }
 
     public static void setupGlobals(ServerLevel world) {
