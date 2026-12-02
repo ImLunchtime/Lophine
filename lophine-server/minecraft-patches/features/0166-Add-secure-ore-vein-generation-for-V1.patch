@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ImLunchtime <knoxmedia@yeah.net>
+Date: Sun, 2 Dec 2026 00:00:00 +0800
+Subject: [PATCH] Add secure ore vein generation for V1
+
+Derive the four ore-vein noises (ore_veininess, ore_vein_a, ore_vein_b,
+ore_gap) from the 1024-bit safe seed when secure seed is enabled. These
+noises are consumed only by the ore-vein density functions, so terrain,
+caves, aquifers, surface and structures keep their existing seeds.
+
+diff --git a/net/minecraft/world/level/levelgen/RandomState.java b/net/minecraft/world/level/levelgen/RandomState.java
+--- a/net/minecraft/world/level/levelgen/RandomState.java
++++ b/net/minecraft/world/level/levelgen/RandomState.java
+@@ -28,6 +28,9 @@ public final class RandomState {
+     private static final int MAX_BUFFER_POOLS = 16;
+     private static final int MAX_BUFFER_AGE_TICKS = 20;
+     private final long seed;
++    // Lophine start - Secure ore veins for V1
++    private final long[] secureOreNoiseSeed;
++    // Lophine end
+     private final PositionalRandomFactory random;
+     private final HolderGetter<NormalNoise> noises;
+     private final NoiseRouter router;
+@@ -63,6 +66,11 @@ public final class RandomState {
+     ) {
+         WorldgenRandom.Algorithm randomAlgorithm = useLegacyRandom ? WorldgenRandom.Algorithm.LEGACY : WorldgenRandom.Algorithm.XOROSHIRO;
+         this.seed = seed;
++        // Lophine start - Secure ore veins for V1
++        this.secureOreNoiseSeed = me.earthme.luminol.config.modules.function.SecureSeedConfig.enabled.get()
++                ? su.plo.matter.Hashing.hashWorldSeed(su.plo.matter.Globals.worldSeed)
++                : null;
++        // Lophine end
+         this.random = randomAlgorithm.newInstance(seed).forkPositional();
+         this.noises = noises;
+         this.router = router;
+@@ -118,8 +126,24 @@ public final class RandomState {
+     }
+ 
+     public Noise getOrCreateNoise(final ResourceKey<NormalNoise> noise) {
+-        return this.noiseInstances.computeIfAbsent(noise, key -> Noises.instantiate(this.noises, this.random, noise));
++        return this.noiseInstances.computeIfAbsent(noise, key -> {
++            // Lophine start - Secure ore veins for V1
++            if (this.secureOreNoiseSeed != null && isOreVeinNoise(key)) {
++                long noiseSeed = this.secureOreNoiseSeed[Math.floorMod(key.identifier().hashCode(), this.secureOreNoiseSeed.length)]
++                        ^ (long) key.identifier().hashCode() * 0x9E3779B97F4A7C15L;
++                return this.noises.getOrThrow(key).value().create(new LegacyRandomSource(noiseSeed));
++            }
++            // Lophine end
++            return Noises.instantiate(this.noises, this.random, key);
++        });
++    }
++
++    // Lophine start - Secure ore veins for V1
++    private static boolean isOreVeinNoise(final ResourceKey<NormalNoise> key) {
++        return key.equals(Noises.ORE_VEININESS) || key.equals(Noises.ORE_VEIN_A)
++                || key.equals(Noises.ORE_VEIN_B) || key.equals(Noises.ORE_GAP);
+     }
++    // Lophine end
+ 
+     public PositionalRandomFactory getOrCreateRandomFactory(final Identifier name) {
+         return this.positionalRandoms.computeIfAbsent(name, key -> this.random.fromHashOf(name).forkPositional());

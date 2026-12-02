@@ -53,57 +53,6 @@ index 5724b8cffb4321bbd03ca3cc08b959e2846c725b..9eb99415cd488057495d5a86c3110dc3
          boolean syncWrites = server.forceSynchronousWrites();
          DataFixer fixerUpper = server.getFixerUpper();
          // Paper - rewrite chunk system
-diff --git a/net/minecraft/world/entity/monster/cubemob/Slime.java b/net/minecraft/world/entity/monster/cubemob/Slime.java
-index 984ec15bdebcb541cd6ee9014a654ea58988f6f1..4925010979d6d508128e2d2879d20bfdb19e06e6 100644
---- a/net/minecraft/world/entity/monster/cubemob/Slime.java
-+++ b/net/minecraft/world/entity/monster/cubemob/Slime.java
-@@ -94,7 +94,12 @@ public class Slime extends AbstractCubeMob implements Enemy {
-             }
- 
-             ChunkPos chunkPos = ChunkPos.containing(pos);
--            boolean slimeChunk = level.getMinecraftWorld().paperConfig().entities.spawning.allChunksAreSlimeChunks || WorldgenRandom.seedSlimeChunk(chunkPos.x(), chunkPos.z(), worldGenLevel.getSeed(), level.getMinecraftWorld().spigotConfig.slimeSeed).nextInt(10) == 0; // Paper
-+
-+            // Leaf start - Matter - Secure Seed
-+            boolean slimeChunk = level.getMinecraftWorld().paperConfig().entities.spawning.allChunksAreSlimeChunks || (me.earthme.luminol.config.modules.function.SecureSeedConfig.enabled.get()
-+                    ? level.getChunk(chunkPos.x(), chunkPos.z()).isSlimeChunk()
-+                    : WorldgenRandom.seedSlimeChunk(chunkPos.x(), chunkPos.z(), worldGenLevel.getSeed(), level.getMinecraftWorld().spigotConfig.slimeSeed).nextInt(10) == 0); // Paper
-+            // Leaf end - Matter - Secure Seed
-             // Paper start - Replace rules for Height in Slime Chunks
-             final double maxHeightSlimeChunk = level.getMinecraftWorld().paperConfig().entities.spawning.slimeSpawnHeight.slimeChunk.maximum;
-             if (random.nextInt(10) == 0 && slimeChunk && pos.getY() < maxHeightSlimeChunk) {
-diff --git a/net/minecraft/world/level/chunk/ChunkAccess.java b/net/minecraft/world/level/chunk/ChunkAccess.java
-index 39ea7198f3bbe4525e686504887e0074de80854d..fbfe30f48dbe1340ce6110d0fdb7e8b6f9aef2e1 100644
---- a/net/minecraft/world/level/chunk/ChunkAccess.java
-+++ b/net/minecraft/world/level/chunk/ChunkAccess.java
-@@ -81,6 +81,10 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
-     private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();
-     public org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer persistentDataContainer = new org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer(ChunkAccess.DATA_TYPE_REGISTRY);
-     // CraftBukkit end
-+    // Leaf start - Matter - Secure Seed
-+    private boolean slimeChunk;
-+    private boolean hasComputedSlimeChunk;
-+    // Leaf end - Matter - Secure Seed
- 
-     // Paper start - rewrite chunk system
-     private volatile ca.spottedleaf.moonrise.patches.starlight.light.SWMRNibbleArray[] blockNibbles;
-@@ -200,6 +204,17 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
-         return GameEventListenerRegistry.NOOP;
-     }
- 
-+    // Leaf start - Matter - Secure Seed
-+    public boolean isSlimeChunk() {
-+        if (!hasComputedSlimeChunk) {
-+            hasComputedSlimeChunk = true;
-+            slimeChunk = su.plo.matter.WorldgenCryptoRandom.seedSlimeChunk(chunkPos.x(), chunkPos.z()).nextInt(10) == 0;
-+        }
-+
-+        return slimeChunk;
-+    }
-+    // Leaf end - Matter - Secure Seed
-+
-     public abstract BlockState getBlockState(final int x, final int y, final int z); // Paper
- 
-     public @Nullable BlockState setBlockState(final BlockPos pos, final BlockState state) {
 diff --git a/net/minecraft/world/level/chunk/ChunkGenerator.java b/net/minecraft/world/level/chunk/ChunkGenerator.java
 index 51de0e755660678892a1243ae31b9eb874b80716..748b8a70dfeedb40964ccfbb824c6c63d0af37ec 100644
 --- a/net/minecraft/world/level/chunk/ChunkGenerator.java

@@ -154,8 +154,4 @@ public class WorldgenCryptoRandom extends WorldgenRandom {
     public void setLargeFeatureWithSalt(long worldSeed, int regionX, int regionZ, int salt) {
         super.setLargeFeatureWithSalt(worldSeed, regionX, regionZ, salt);
     }
-
-    public static RandomSource seedSlimeChunk(int chunkX, int chunkZ) {
-        return new WorldgenCryptoRandom(chunkX, chunkZ, Globals.Salt.SLIME_CHUNK, 0);
-    }
 }

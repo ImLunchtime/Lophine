@@ -33,7 +33,7 @@ public class Globals {
         STRONGHOLDS,
         POPULATION,
         DECORATION,
-        SLIME_CHUNK
+        ORE_FEATURE
     }
 
     public static void setupGlobals(ServerLevel world) {

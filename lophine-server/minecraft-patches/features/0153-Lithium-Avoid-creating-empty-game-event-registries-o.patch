@@ -11,10 +11,9 @@ Upstream revision: https://github.com/CaffeineMC/lithium/commit/3bdc1392867c784d
 License: LGPL-3.0-only (https://www.gnu.org/licenses/lgpl-3.0.html)
 
 diff --git a/net/minecraft/world/level/chunk/ChunkAccess.java b/net/minecraft/world/level/chunk/ChunkAccess.java
-index fbfe30f48dbe1340ce6110d0fdb7e8b6f9aef2e1..a1834d0855d41aac9f25f39852fffa97f599f20e 100644
 --- a/net/minecraft/world/level/chunk/ChunkAccess.java
 +++ b/net/minecraft/world/level/chunk/ChunkAccess.java
-@@ -204,6 +204,10 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -200,6 +200,10 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
          return GameEventListenerRegistry.NOOP;
      }
  
@@ -22,9 +21,9 @@ index fbfe30f48dbe1340ce6110d0fdb7e8b6f9aef2e1..a1834d0855d41aac9f25f39852fffa97
 +        return this.getListenerRegistry(section); // Lithium - read-only game event registry lookup
 +    }
 +
-     // Leaf start - Matter - Secure Seed
-     public boolean isSlimeChunk() {
-         if (!hasComputedSlimeChunk) {
+     public abstract BlockState getBlockState(final int x, final int y, final int z); // Paper
+ 
+     public @Nullable BlockState setBlockState(final BlockPos pos, final BlockState state) {
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
 index 2bbd41eead235884adf6e865d7931e9843ce8101..f2ef347083b2057946a03efa34b9006e8bb508a0 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
